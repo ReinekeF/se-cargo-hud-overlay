@@ -37,9 +37,14 @@ se-cargo-hud-overlay/
 The plugin has no Harmony patches and no publicizer. Rendering is done by a
 `[MySessionComponentDescriptor]` session component that the game auto-registers
 from every loaded plugin assembly (`MySession.RegisterComponentsFromAssembly`,
-`MySession.cs:1533`, with `modAssembly:true`). The session component's `Draw()`
-runs every frame via `MySession.DrawSync()` and emits `MyGuiManager.DrawString`
-calls (same pattern as the published PCUDisplay plugin).
+`MySession.cs:1533`, with `modAssembly:true`). When the HUD screen is about to
+draw (`MyScreenManager.BeforeScreenDraw`), the component queues its text with
+`MyScreenSpaceText.Draw` on the `AboveHud` layer, which the game draws right after
+the HUD.
+
+Do not draw from the component's own `Draw()`: for plugin components the game runs
+it through `MySession.DrawAsync()` on a worker thread, alongside the HUD, so the
+HUD's panels can land on top of the overlay and make it flicker.
 
 ## Refresh strategy
 
@@ -73,7 +78,7 @@ The game must be closed for the deploy to succeed.
 | Purpose | API |
 |---|---|
 | Register per-session component | `[MySessionComponentDescriptor]` |
-| Per-frame draw | `MySessionComponentBase.Draw()` |
+| Per-frame draw | `MyScreenManager.BeforeScreenDraw`, `MyScreenSpaceText.Draw` on `MyScreenSpaceLayer.AboveHud` |
 | Active grid | `MySession.ControlledEntity.Entity as MyCubeBlock.CubeGrid` |
 | HUD visibility gates | `MyHud.MinimalHud`, `MyHud.CutsceneHud` |
 | Inventory enumeration | `MyCubeGrid.GetFatBlocks()` -> `MyInventoryBase.GetItems()` |

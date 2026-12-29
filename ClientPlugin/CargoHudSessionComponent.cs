@@ -5,6 +5,7 @@ using ClientPlugin.Cargo;
 using Sandbox.Game.Entities;
 using Sandbox.Game.Gui;
 using Sandbox.Game.World;
+using Sandbox.Graphics.GUI;
 using VRage.Game;
 using VRage.Game.Components;
 using VRage.Game.Entity;
@@ -28,6 +29,7 @@ public class CargoHudSessionComponent : MySessionComponentBase
         if (!_configHooked)
         {
             Config.Current.PropertyChanged += OnConfigChanged;
+            MyScreenManager.BeforeScreenDraw += OnBeforeScreenDraw;
             _configHooked = true;
         }
     }
@@ -38,6 +40,7 @@ public class CargoHudSessionComponent : MySessionComponentBase
         if (_configHooked)
         {
             Config.Current.PropertyChanged -= OnConfigChanged;
+            MyScreenManager.BeforeScreenDraw -= OnBeforeScreenDraw;
             _configHooked = false;
         }
         base.UnloadData();
@@ -68,7 +71,15 @@ public class CargoHudSessionComponent : MySessionComponentBase
         }
     }
 
-    public override void Draw()
+    // Not the component's own Draw: the game runs that on a worker thread alongside the HUD,
+    // so the HUD's panels landed on top of the overlay on some frames and made it flicker.
+    // This runs on the main thread, and HudRenderer queues the text for the layer above the HUD.
+    private void OnBeforeScreenDraw(MyGuiScreenBase screen)
+    {
+        if (screen is MyGuiScreenHudSpace) DrawOverlay();
+    }
+
+    private void DrawOverlay()
     {
         if (MySession.Static == null) return;
         if (!Config.Current.Enabled) return;

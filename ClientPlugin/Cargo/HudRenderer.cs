@@ -1,5 +1,6 @@
 using System.Text;
 using Sandbox.Graphics;
+using Sandbox.ModAPI;
 using VRage;
 using VRage.Utils;
 using VRageMath;
@@ -106,16 +107,14 @@ public static class HudRenderer
 
     private static void DrawLine(StringBuilder text, Vector2 pos, float scale, Color color)
     {
-        MyGuiManager.DrawString(
+        MyScreenSpaceText.Draw(
             Font,
             text.ToString(),
             pos,
             scale,
-            new Color?(color),
+            color,
             MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP,
-            useFullClientArea: false,
-            maxTextWidth: float.PositiveInfinity,
-            ignoreBounds: false);
+            layer: MyScreenSpaceLayer.AboveHud);
     }
 
     private static string FormatScaled(double v)
